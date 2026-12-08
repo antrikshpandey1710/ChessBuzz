@@ -50,20 +50,20 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 modal-overlay animate-fadeIn">
-      <div className="w-full max-w-sm promotion-card p-6 border border-[#cfa858]/50 shadow-2xl text-center relative">
-        <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#4d2d1b] to-[#1c0e07] border border-[#cfa858]/50 flex items-center justify-center shadow-lg">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 modal-overlay">
+      <div className="w-full max-w-sm max-h-[calc(100dvh-1.5rem)] overflow-y-auto promotion-card p-5 sm:p-6 border border-[#cfa858]/50 shadow-2xl text-center relative">
+        <div className="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-3 rounded-2xl bg-gradient-to-br from-[#4d2d1b] to-[#1c0e07] border border-[#cfa858]/50 flex items-center justify-center shadow-lg">
           {isVictory ? (
-            <Trophy className="w-9 h-9 text-[#cfa858] animate-bounce" />
+            <Trophy className="w-8 h-8 sm:w-9 sm:h-9 text-[#cfa858]" />
           ) : (
-            <Award className="w-9 h-9 text-stone-400" />
+            <Award className="w-8 h-8 sm:w-9 sm:h-9 text-stone-400" />
           )}
         </div>
 
-        <h2 className="text-2xl font-black tracking-wider gold-text uppercase mb-1">
+        <h2 className="text-xl sm:text-2xl font-black tracking-wider gold-text uppercase mb-1">
           {title}
         </h2>
-        <p className="text-xs text-stone-300 mb-6 leading-relaxed">
+        <p className="text-xs text-stone-300 mb-5 leading-relaxed">
           {subtitle}
         </p>
 
@@ -73,9 +73,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               sounds.playClick();
               onRematch();
             }}
-            className="w-full py-3 rounded-xl tactile-btn bg-gradient-to-r from-[#59341c] via-[#754425] to-[#59341c] border-2 border-[#cfa858] font-bold text-sm text-white flex items-center justify-center gap-2 shadow-lg cursor-pointer"
+            className="w-full py-2.5 sm:py-3 rounded-xl tactile-btn bg-gradient-to-r from-[#59341c] via-[#754425] to-[#59341c] border-2 border-[#cfa858] font-bold text-sm text-white flex items-center justify-center gap-2 shadow-lg cursor-pointer whitespace-nowrap"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-4 h-4 shrink-0" />
             Play Again
           </button>
 
@@ -85,7 +85,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 sounds.playClick();
                 onClose();
               }}
-              className="flex-1 py-2.5 rounded-xl tactile-btn text-xs font-semibold text-stone-300 border border-stone-700"
+              className="flex-1 py-2.5 rounded-xl tactile-btn text-xs font-semibold text-stone-300 border border-stone-700 cursor-pointer whitespace-nowrap"
             >
               Review Board
             </button>
@@ -94,9 +94,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 sounds.playClick();
                 onHome();
               }}
-              className="flex-1 py-2.5 rounded-xl tactile-btn text-xs font-semibold text-[#cfa858] border border-[#cfa858]/40 flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 rounded-xl tactile-btn text-xs font-semibold text-[#cfa858] border border-[#cfa858]/40 flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
             >
-              <Home className="w-3.5 h-3.5" />
+              <Home className="w-3.5 h-3.5 shrink-0" />
               Main Menu
             </button>
           </div>

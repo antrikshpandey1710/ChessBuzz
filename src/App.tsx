@@ -101,7 +101,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="w-full h-full min-h-screen select-none overflow-hidden">
+    <div className="w-full h-dvh max-h-dvh select-none overflow-hidden">
       {currentScreen === 'home' && (
         <HomeScreen
           selectedDifficulty={difficulty}
@@ -120,6 +120,8 @@ export const App: React.FC = () => {
         <GameScreen
           difficulty={difficulty}
           gameMode={gameMode}
+          settings={settings}
+          onUpdateSettings={(newVals) => setSettings((prev) => ({ ...prev, ...newVals }))}
           onBackToMenu={() => setCurrentScreen('home')}
           onRecordGameResult={handleRecordGameResult}
         />

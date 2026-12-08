@@ -23,11 +23,14 @@ import {
   HelpCircle,
   RefreshCw,
   Eye,
+  X,
 } from 'lucide-react';
 
 interface GameScreenProps {
   difficulty: Difficulty;
   gameMode: 'ai' | 'pass_play';
+  settings: GameSettings;
+  onUpdateSettings: (newSettings: Partial<GameSettings>) => void;
   onBackToMenu: () => void;
   onRecordGameResult: (result: 'win' | 'loss' | 'draw', difficulty: Difficulty) => void;
 }
@@ -35,6 +38,8 @@ interface GameScreenProps {
 export const GameScreen: React.FC<GameScreenProps> = ({
   difficulty,
   gameMode,
+  settings,
+  onUpdateSettings,
   onBackToMenu,
   onRecordGameResult,
 }) => {
@@ -50,24 +55,13 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [recordedGameOver, setRecordedGameOver] = useState(false);
 
-  // Settings
-  const [settings, setSettings] = useState<GameSettings>(() => {
-    const saved = localStorage.getItem('chessbuzz_settings');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch {
-        // fallback
-      }
-    }
-    return {
-      soundEnabled: true,
-      showLegalMoves: true,
-      showCoordinates: true,
-      autoQueen: false,
-      flippedBoard: false,
-    };
-  });
+  // Viewport-fit layout measurements
+  const arenaRef = useRef<HTMLDivElement | null>(null);
+  const boardSlotRef = useRef<HTMLDivElement | null>(null);
+  const [useSideControls, setUseSideControls] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 560 && window.innerWidth >= window.innerHeight * 0.92 : true
+  );
+  const [boardFrameSize, setBoardFrameSize] = useState<number>(0);
 
   const botTimeoutRef = useRef<number | null>(null);
 
@@ -78,10 +72,42 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     }
   };
 
+  // Observe arena dimensions to switch between side controls (landscape/desktop) and bottom controls (portrait/mobile)
   useEffect(() => {
-    localStorage.setItem('chessbuzz_settings', JSON.stringify(settings));
-    sounds.enabled = settings.soundEnabled;
-  }, [settings]);
+    const arenaEl = arenaRef.current;
+    if (!arenaEl) return;
+
+    const updateOrientation = () => {
+      const rect = arenaEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setUseSideControls(rect.width >= 560 && rect.width >= rect.height * 0.92);
+      }
+    };
+
+    updateOrientation();
+    const observer = new ResizeObserver(updateOrientation);
+    observer.observe(arenaEl);
+    return () => observer.disconnect();
+  }, []);
+
+  // Observe the exact available space for the chessboard so it never overflows horizontally or vertically
+  useEffect(() => {
+    const slotEl = boardSlotRef.current;
+    if (!slotEl) return;
+
+    const updateBoardSize = () => {
+      const rect = slotEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        const fitted = Math.max(160, Math.floor(Math.min(rect.width, rect.height, 640)));
+        setBoardFrameSize(fitted);
+      }
+    };
+
+    updateBoardSize();
+    const observer = new ResizeObserver(updateBoardSize);
+    observer.observe(slotEl);
+    return () => observer.disconnect();
+  }, [useSideControls]);
 
   // Compute legal destination squares for the currently selected piece
   const legalMoves = useMemo(() => {
@@ -344,97 +370,172 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
   let turnText = turnColor === 'w' ? "White's move" : "Black's move";
   if (isBotThinking) {
-    turnText = 'Bot is thinking...';
+    turnText = 'Thinking...';
   } else if (game.in_checkmate()) {
-    turnText = 'Checkmate!';
+    turnText = 'Checkmate';
   } else if (game.in_draw()) {
-    turnText = 'Draw!';
+    turnText = 'Draw';
   } else if (game.in_check()) {
-    turnText = `Check! ${turnColor === 'w' ? 'White' : 'Black'}'s move`;
+    turnText = `Check · ${turnColor === 'w' ? 'White' : 'Black'}`;
   }
 
+  const controlBtnClass = useSideControls
+    ? 'w-11 h-11 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group shrink-0'
+    : 'w-10 h-10 rounded-xl tactile-btn text-[#cfa858] cursor-pointer group shrink-0';
+
+  const leftControls = (
+    <>
+      <button
+        onClick={() => {
+          sounds.playClick();
+          onBackToMenu();
+        }}
+        className={controlBtnClass}
+        title="Main Menu"
+        aria-label="Main Menu"
+      >
+        <Home className="w-5 h-5 transition-transform group-hover:scale-110" />
+      </button>
+
+      <button
+        onClick={handleRestart}
+        className={controlBtnClass}
+        title="Restart Game"
+        aria-label="Restart Game"
+      >
+        <RefreshCw className="w-5 h-5 transition-transform group-hover:rotate-180 duration-300" />
+      </button>
+
+      <button
+        onClick={() => {
+          sounds.playClick();
+          onUpdateSettings({ flippedBoard: !settings.flippedBoard });
+        }}
+        className={controlBtnClass}
+        title="Flip Board"
+        aria-label="Flip Board"
+      >
+        <Eye className="w-5 h-5 transition-transform group-hover:scale-110" />
+      </button>
+    </>
+  );
+
+  const rightControls = (
+    <>
+      <button
+        onClick={handleUndo}
+        disabled={isBotThinking || game.history().length === 0}
+        className={`${controlBtnClass} ${
+          game.history().length === 0 ? 'opacity-40 cursor-not-allowed' : ''
+        }`}
+        title="Undo Move"
+        aria-label="Undo Move"
+      >
+        <RotateCcw className="w-5 h-5 transition-transform group-hover:-rotate-90 duration-200" />
+      </button>
+
+      <button
+        onClick={handleHint}
+        disabled={isBotThinking || game.game_over()}
+        className={controlBtnClass}
+        title="Strategic Hint"
+        aria-label="Strategic Hint"
+      >
+        <HelpCircle className="w-5 h-5 transition-transform group-hover:scale-110" />
+      </button>
+
+      <button
+        onClick={() => {
+          sounds.playClick();
+          setIsSettingsOpen(true);
+        }}
+        className={controlBtnClass}
+        title="Game Settings"
+        aria-label="Game Settings"
+      >
+        <Settings className="w-5 h-5 transition-transform group-hover:rotate-90 duration-300" />
+      </button>
+    </>
+  );
+
   return (
-    <div className="relative w-full h-full min-h-screen wood-tabletop flex flex-col justify-between p-2 sm:p-3 overflow-hidden select-none">
-      {/* Subtle Top Status Pill (Minimal, Non-intrusive) */}
-      <div className="w-full flex items-center justify-between px-2 py-1 max-w-5xl mx-auto z-10">
-        <div className="flex items-center gap-2">
-          <span className="px-2.5 py-0.5 rounded-full bg-[#1e110a] border border-[#cfa858]/30 text-[11px] font-bold text-[#cfa858] tracking-wider uppercase shadow-inner">
-            {botSettings[difficulty].name}
+    <div className="relative w-full h-full max-h-full wood-tabletop flex flex-col justify-between gap-2 overflow-hidden select-none safe-viewport">
+      {/* Compact Single-Line Top Status Bar */}
+      <div className="shrink-0 w-full flex items-center justify-between gap-2 px-1 max-w-5xl mx-auto z-10 min-w-0">
+        <div className="flex items-center gap-2 text-xs min-w-0">
+          <span className="font-bold text-[#cfa858] truncate">
+            {gameMode === 'ai' ? botSettings[difficulty].name : 'Pass & Play'}
           </span>
-          <span className="text-[11px] font-semibold text-stone-400">
+          <span aria-hidden="true" className="text-stone-600 shrink-0">·</span>
+          <span className="font-semibold text-stone-400 tabular-nums whitespace-nowrap shrink-0">
             Move {currentMoveNum}
           </span>
         </div>
 
-        {hint && (
-          <div className="px-3 py-0.5 rounded-full bg-sky-950/80 border border-sky-400/50 text-[11px] font-medium text-sky-200 flex items-center gap-1.5 shadow-lg animate-pulse">
-            <Sparkles className="w-3.5 h-3.5 text-sky-400" />
-            <span>Hint: {hint.explanation}</span>
-          </div>
-        )}
-
-        <div className="flex items-center gap-2">
-          <div className={`px-3 py-0.5 rounded-full text-[11px] font-bold tracking-wide uppercase transition-all shadow-sm flex items-center gap-1.5 ${
-            isBotThinking
-              ? 'bg-amber-950/80 text-amber-300 border border-amber-600/50'
-              : game.in_check()
-              ? 'bg-rose-950/90 text-rose-300 border border-rose-600/60'
-              : 'bg-[#22130b] text-stone-300 border border-stone-800'
-          }`}>
-            <span className={`w-2 h-2 rounded-full ${
+        <div className="flex items-center gap-2 shrink-0">
+          <span
+            className={`w-2.5 h-2.5 rounded-full shrink-0 ${
               turnColor === 'w' ? 'bg-[#fdfaf3] ring-1 ring-stone-400' : 'bg-[#15171b] ring-1 ring-[#cfa858]'
-            } ${isBotThinking ? 'animate-ping' : ''}`} />
-            <span>{turnText}</span>
-          </div>
+            }`}
+          />
+          <span
+            className={`text-xs font-bold tracking-wide whitespace-nowrap ${
+              isBotThinking
+                ? 'text-amber-300'
+                : game.in_check()
+                ? 'text-rose-400'
+                : 'text-stone-200'
+            }`}
+          >
+            {turnText}
+          </span>
         </div>
       </div>
 
-      {/* Main Game Arena (Centered Chessboard with Flanking Tactile Controls in Landscape) */}
-      <div className="flex-1 w-full max-w-5xl mx-auto flex flex-row items-center justify-center gap-3 sm:gap-6 my-auto z-10">
-        {/* Left Side Tactile Controls */}
-        <div className="flex flex-col gap-3 z-20">
-          <button
-            onClick={() => {
-              sounds.playClick();
-              onBackToMenu();
-            }}
-            className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group"
-            title="Main Menu"
-          >
-            <Home className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:scale-110" />
-          </button>
-
-          <button
-            onClick={handleRestart}
-            className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group"
-            title="Restart Game"
-          >
-            <RefreshCw className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:rotate-180 duration-300" />
-          </button>
-
-          <button
-            onClick={() => {
-              sounds.playClick();
-              setSettings((prev) => ({ ...prev, flippedBoard: !prev.flippedBoard }));
-            }}
-            className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group"
-            title="Flip Board"
-          >
-            <Eye className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:scale-110" />
-          </button>
-        </div>
-
-        {/* 3D Chessboard Container */}
-        <div className="flex flex-col items-center">
-          <div className="chess-board-frame">
-            {/* The 8x8 Board Grid */}
-            <div
-              className="chess-board-inner grid grid-cols-8 grid-rows-8"
-              style={{
-                width: 'min(76vh, 80vw, 540px)',
-                height: 'min(76vh, 80vw, 540px)',
-              }}
+      {/* Main Game Arena (Auto-fits inside remaining screen space) */}
+      <div
+        ref={arenaRef}
+        className={`relative flex-1 min-h-0 min-w-0 w-full max-w-5xl mx-auto flex ${
+          useSideControls ? 'flex-row gap-3 sm:gap-5' : 'flex-col gap-2'
+        } items-center justify-center z-10`}
+      >
+        {/* Non-Layout-Shifting Floating Hint Toast */}
+        {hint && (
+          <div className="absolute top-1 left-1/2 -translate-x-1/2 z-30 max-w-[calc(100%-1rem)] px-3 py-1 rounded-lg bg-[#121e29]/95 border border-sky-400/50 text-xs font-medium text-sky-100 flex items-center gap-2 shadow-xl">
+            <Sparkles className="w-3.5 h-3.5 text-sky-400 shrink-0" />
+            <span className="truncate">Hint: {hint.explanation}</span>
+            <button
+              onClick={() => setHint(null)}
+              className="text-sky-300/80 hover:text-white shrink-0 cursor-pointer"
+              aria-label="Dismiss hint"
             >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Left Side Tactile Controls (Landscape / Desktop) */}
+        {useSideControls && (
+          <div className="shrink-0 flex flex-col gap-2.5 sm:gap-3 z-20">
+            {leftControls}
+          </div>
+        )}
+
+        {/* Dynamically Measured Chessboard Slot */}
+        <div
+          ref={boardSlotRef}
+          className="flex-1 min-w-0 min-h-0 w-full h-full flex items-center justify-center overflow-hidden"
+        >
+          <div
+            className="chess-board-frame shrink-0"
+            style={
+              boardFrameSize > 0
+                ? { width: `${boardFrameSize}px`, height: `${boardFrameSize}px` }
+                : { width: 'min(62dvh, 88vw, 520px)', height: 'min(62dvh, 88vw, 520px)' }
+            }
+          >
+            {/* The 8x8 Board Grid */}
+            <div className="chess-board-inner w-full h-full grid grid-cols-8 grid-rows-8">
               {ranks.map((rank, rankIdx) =>
                 files.map((file, fileIdx) => {
                   const squareName = `${file}${rank}` as Square;
@@ -461,12 +562,12 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                         isHintSquare ? 'square-hint' : ''
                       }`}
                     >
-                      {/* Rank / File Coordinate Labels (Crisp Gold Inlay) */}
+                      {/* Rank / File Coordinate Labels */}
                       {settings.showCoordinates && (
                         <>
                           {fileIdx === 0 && (
                             <span
-                              className={`absolute top-0.5 left-1 text-[9px] sm:text-[10px] font-black pointer-events-none select-none opacity-80 ${
+                              className={`absolute top-0.5 left-0.5 sm:left-1 text-[8px] sm:text-[10px] leading-none font-black pointer-events-none select-none opacity-80 ${
                                 isLight ? 'text-[#3b6845]' : 'text-[#eae5cb]'
                               }`}
                             >
@@ -475,7 +576,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                           )}
                           {rankIdx === 7 && (
                             <span
-                              className={`absolute bottom-0.5 right-1 text-[9px] sm:text-[10px] font-black pointer-events-none select-none opacity-80 ${
+                              className={`absolute bottom-0.5 right-0.5 sm:right-1 text-[8px] sm:text-[10px] leading-none font-black pointer-events-none select-none opacity-80 ${
                                 isLight ? 'text-[#3b6845]' : 'text-[#eae5cb]'
                               }`}
                             >
@@ -509,56 +610,37 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           </div>
         </div>
 
-        {/* Right Side Tactile Controls */}
-        <div className="flex flex-col gap-3 z-20">
-          <button
-            onClick={handleUndo}
-            disabled={isBotThinking || game.history().length === 0}
-            className={`w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group ${
-              game.history().length === 0 ? 'opacity-40 cursor-not-allowed' : ''
-            }`}
-            title="Undo Move"
-          >
-            <RotateCcw className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:-rotate-90 duration-200" />
-          </button>
+        {/* Right Side Tactile Controls (Landscape / Desktop) */}
+        {useSideControls && (
+          <div className="shrink-0 flex flex-col gap-2.5 sm:gap-3 z-20">
+            {rightControls}
+          </div>
+        )}
 
-          <button
-            onClick={handleHint}
-            disabled={isBotThinking || game.game_over()}
-            className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group"
-            title="Strategic Hint"
-          >
-            <HelpCircle className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:scale-110" />
-          </button>
-
-          <button
-            onClick={() => {
-              sounds.playClick();
-              setIsSettingsOpen(true);
-            }}
-            className="w-11 h-11 sm:w-13 sm:h-13 rounded-2xl tactile-btn text-[#cfa858] cursor-pointer group"
-            title="Game Settings"
-          >
-            <Settings className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:rotate-90 duration-300" />
-          </button>
-        </div>
+        {/* Horizontal Tactile Control Row (Portrait / Narrow Mobile) */}
+        {!useSideControls && (
+          <div className="shrink-0 w-full flex items-center justify-center gap-2 z-20">
+            {leftControls}
+            {rightControls}
+          </div>
+        )}
       </div>
 
       {/* Bottom Compact Information Plate (Captured Pieces & Material Advantage) */}
-      <div className="w-full max-w-2xl mx-auto info-plate px-3 py-1.5 flex items-center justify-between z-10">
+      <div className="shrink-0 w-full max-w-2xl mx-auto info-plate px-2.5 sm:px-3 py-1.5 flex items-center justify-between gap-2 z-10 min-w-0">
         {/* White (Player) Captured Shelf */}
-        <div className="flex items-center gap-2">
-          <div className="w-5 h-5 rounded-md bg-[#f5eedc]/90 border border-stone-400 flex items-center justify-center p-0.5 shadow-sm">
+        <div className="flex items-center gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <div className="w-5 h-5 rounded-md bg-[#f5eedc]/90 border border-stone-400 flex items-center justify-center p-0.5 shadow-sm shrink-0">
             <ChessPiece3D type="k" color="w" />
           </div>
-          <div className="flex items-center gap-1 min-w-[60px]">
+          <div className="flex items-center overflow-hidden min-w-0">
             {capturedInfo.blackCaptured.slice(0, 7).map((type, i) => (
-              <div key={i} className="w-4 h-4 -ml-1.5 first:ml-0 opacity-90" title={type.toUpperCase()}>
+              <div key={i} className="w-4 h-4 -ml-1.5 first:ml-0 opacity-90 shrink-0" title={type.toUpperCase()}>
                 <ChessPiece3D type={type} color="b" />
               </div>
             ))}
             {capturedInfo.whiteDiff > 0 && (
-              <span className="text-[10px] font-black text-emerald-400 ml-1">
+              <span className="text-[10px] font-black text-emerald-400 ml-1 tabular-nums shrink-0">
                 +{capturedInfo.whiteDiff}
               </span>
             )}
@@ -566,27 +648,27 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         </div>
 
         {/* Center Match Status */}
-        <div className="text-center">
-          <span className="text-[10px] font-bold tracking-widest text-[#cfa858]/80 uppercase">
-            {gameMode === 'ai' ? 'Vs Computer' : '2-Player Pass'}
+        <div className="text-center shrink-0">
+          <span className="text-[10px] font-bold tracking-wider text-[#cfa858]/80 whitespace-nowrap">
+            {gameMode === 'ai' ? 'Vs Computer' : '2-Player'}
           </span>
         </div>
 
         {/* Black (AI/Opponent) Captured Shelf */}
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 justify-end min-w-[60px]">
+        <div className="flex items-center justify-end gap-1.5 sm:gap-2 min-w-0 flex-1">
+          <div className="flex items-center justify-end overflow-hidden min-w-0">
             {capturedInfo.blackDiff > 0 && (
-              <span className="text-[10px] font-black text-rose-400 mr-1">
+              <span className="text-[10px] font-black text-rose-400 mr-1 tabular-nums shrink-0">
                 +{capturedInfo.blackDiff}
               </span>
             )}
             {capturedInfo.whiteCaptured.slice(0, 7).map((type, i) => (
-              <div key={i} className="w-4 h-4 -mr-1.5 last:mr-0 opacity-90" title={type.toUpperCase()}>
+              <div key={i} className="w-4 h-4 -mr-1.5 last:mr-0 opacity-90 shrink-0" title={type.toUpperCase()}>
                 <ChessPiece3D type={type} color="w" />
               </div>
             ))}
           </div>
-          <div className="w-5 h-5 rounded-md bg-[#181a1f] border border-[#cfa858]/40 flex items-center justify-center p-0.5 shadow-sm">
+          <div className="w-5 h-5 rounded-md bg-[#181a1f] border border-[#cfa858]/40 flex items-center justify-center p-0.5 shadow-sm shrink-0">
             <ChessPiece3D type="k" color="b" />
           </div>
         </div>
@@ -621,7 +703,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         settings={settings}
-        onUpdateSettings={(newVals) => setSettings((prev) => ({ ...prev, ...newVals }))}
+        onUpdateSettings={onUpdateSettings}
       />
     </div>
   );

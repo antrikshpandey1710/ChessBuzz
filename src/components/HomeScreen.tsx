@@ -51,33 +51,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   ];
 
   return (
-    <div className="relative w-full h-full min-h-screen wood-tabletop flex flex-col items-center justify-between p-4 sm:p-6 overflow-y-auto">
+    <div className="relative w-full h-full max-h-full wood-tabletop flex flex-col items-center justify-between overflow-hidden safe-viewport">
       {/* Top Header & Quick Toggles */}
-      <div className="w-full max-w-4xl flex items-center justify-between z-10 pt-2">
-        <div className="flex items-center gap-2.5">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#4d2d1b] to-[#1c0e07] border border-[#cfa858]/40 flex items-center justify-center shadow-lg">
-            <div className="w-7 h-7">
+      <div className="shrink-0 w-full max-w-4xl flex items-center justify-between gap-3 z-10 px-1 pt-0.5">
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-[#4d2d1b] to-[#1c0e07] border border-[#cfa858]/40 flex items-center justify-center shadow-lg shrink-0">
+            <div className="w-6 h-6 sm:w-7 sm:h-7">
               <ChessPiece3D type="k" color="w" />
             </div>
           </div>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black tracking-wider gold-text uppercase">
-              ChessBuzz
-            </h1>
-            <p className="text-[11px] text-[#cfa858]/70 tracking-widest font-semibold uppercase -mt-0.5">
-              Grandmaster 3D Edition
-            </p>
-          </div>
+          <h1 className="text-lg sm:text-2xl font-black tracking-wider gold-text uppercase whitespace-nowrap shrink-0">
+            ChessBuzz
+          </h1>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             onClick={() => {
               sounds.playClick();
               onToggleSound();
             }}
-            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858]"
+            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858] cursor-pointer"
             title={soundEnabled ? 'Mute Sound' : 'Enable Sound'}
+            aria-label={soundEnabled ? 'Mute Sound' : 'Enable Sound'}
           >
             {soundEnabled ? <Volume2 className="w-5 h-5" /> : <VolumeX className="w-5 h-5 text-stone-500" />}
           </button>
@@ -86,8 +82,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sounds.playClick();
               onOpenStats();
             }}
-            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858]"
+            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858] cursor-pointer"
             title="Statistics"
+            aria-label="Statistics"
           >
             <BarChart3 className="w-5 h-5" />
           </button>
@@ -96,8 +93,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sounds.playClick();
               onOpenSettings();
             }}
-            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858]"
+            className="w-10 h-10 rounded-xl tactile-btn flex items-center justify-center text-[#cfa858] cursor-pointer"
             title="Settings"
+            aria-label="Settings"
           >
             <Settings className="w-5 h-5" />
           </button>
@@ -105,27 +103,27 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Hero Showcase Centerpiece */}
-      <div className="w-full max-w-xl flex flex-col items-center text-center my-auto py-4 z-10">
+      <div className="flex-1 min-h-0 w-full max-w-2xl flex flex-col items-center justify-center text-center gap-3 sm:gap-5 py-2 px-1 z-10 overflow-y-auto">
         {/* 3D Visual Duel Avatar Showcase */}
-        <div className="relative flex items-center justify-center gap-4 sm:gap-6 mb-5">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-[#3d2417] to-[#180d07] border-2 border-[#cfa858]/50 p-2 shadow-2xl flex items-center justify-center">
+        <div className="hide-on-short-screen shrink-0 relative flex items-center justify-center gap-3 sm:gap-5">
+          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-b from-[#3d2417] to-[#180d07] border-2 border-[#cfa858]/50 p-1.5 sm:p-2 shadow-2xl flex items-center justify-center">
             <ChessPiece3D type="k" color="w" />
           </div>
-          <div className="px-3 py-1 rounded-full bg-[#180d07]/80 border border-[#cfa858]/30 text-xs font-bold text-[#cfa858] tracking-widest uppercase shadow-md">
+          <span className="text-xs sm:text-sm font-bold text-[#cfa858] tracking-widest uppercase">
             VS
-          </div>
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-gradient-to-b from-[#3d2417] to-[#180d07] border-2 border-[#cfa858]/50 p-2 shadow-2xl flex items-center justify-center">
+          </span>
+          <div className="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-b from-[#3d2417] to-[#180d07] border-2 border-[#cfa858]/50 p-1.5 sm:p-2 shadow-2xl flex items-center justify-center">
             <ChessPiece3D type="k" color="b" />
           </div>
         </div>
 
         {/* Difficulty Selection */}
-        <div className="w-full mb-6">
-          <div className="flex items-center justify-between mb-2 px-1">
-            <span className="text-xs font-bold tracking-widest text-[#cfa858] uppercase">
+        <div className="w-full shrink-0">
+          <div className="flex items-center justify-between gap-2 mb-1.5 sm:mb-2 px-1 min-w-0">
+            <span className="text-xs font-bold tracking-wider text-[#cfa858] whitespace-nowrap shrink-0">
               AI Difficulty
             </span>
-            <span className="text-[11px] text-stone-400 font-medium">
+            <span className="text-xs text-stone-400 font-medium truncate">
               {botSettings[selectedDifficulty].name}
             </span>
           </div>
@@ -139,7 +137,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     sounds.playClick();
                     onSelectDifficulty(d.key);
                   }}
-                  className={`relative p-3 rounded-xl border flex flex-col items-center gap-1.5 transition-all text-left ${
+                  className={`relative p-2.5 sm:p-3 rounded-xl border flex flex-col items-center gap-1 transition-all text-left cursor-pointer ${
                     isSelected
                       ? 'border-[#cfa858] bg-gradient-to-b from-[#4d2c18] to-[#25140b] shadow-[0_0_15px_rgba(207,168,88,0.35)] ring-1 ring-[#cfa858]'
                       : 'border-stone-800 bg-[#1e1009]/70 hover:border-stone-700 hover:bg-[#28150c]/80 text-stone-300'
@@ -147,40 +145,40 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   <div className="flex items-center justify-between w-full">
                     {d.icon}
-                    <span className="text-[10px] font-black tracking-wider uppercase opacity-80">
+                    <span className="text-[10px] font-bold tracking-wider uppercase opacity-80">
                       {d.badge}
                     </span>
                   </div>
-                  <span className="text-sm font-bold text-stone-100 mt-0.5">
+                  <span className="text-sm font-bold text-stone-100 mt-0.5 truncate max-w-full">
                     {botSettings[d.key].name.split(' ')[0]}
                   </span>
-                  <span className="text-[10px] text-stone-400 line-clamp-1">
+                  <span className="text-[10px] text-stone-400 tabular-nums">
                     Depth {botSettings[d.key].depth}
                   </span>
                 </button>
               );
             })}
           </div>
-          <p className="text-[11px] text-stone-400/90 italic text-center mt-2.5 px-2">
-            "{botSettings[selectedDifficulty].description}"
+          <p className="text-[11px] sm:text-xs text-stone-400/90 italic text-center mt-2 px-2 line-clamp-2">
+            &ldquo;{botSettings[selectedDifficulty].description}&rdquo;
           </p>
         </div>
 
         {/* Primary Action Launch Buttons */}
-        <div className="w-full flex flex-col sm:flex-row gap-3">
+        <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3 shrink-0">
           <button
             onClick={() => {
               sounds.playClick();
               onStartGame('ai');
             }}
-            className="flex-1 py-3.5 px-6 rounded-xl tactile-btn bg-gradient-to-r from-[#59341c] via-[#754425] to-[#59341c] border-2 border-[#cfa858] flex items-center justify-center gap-3 shadow-xl group cursor-pointer"
+            className="w-full py-2.5 sm:py-3.5 px-4 sm:px-5 rounded-xl tactile-btn bg-gradient-to-r from-[#59341c] via-[#754425] to-[#59341c] border-2 border-[#cfa858] flex items-center justify-center gap-3 shadow-xl group cursor-pointer"
           >
-            <Play className="w-5 h-5 text-[#f5eedc] fill-[#f5eedc] transition-transform group-hover:scale-110" />
-            <div className="text-left">
-              <div className="text-base font-black tracking-wider text-white uppercase">
+            <Play className="w-5 h-5 text-[#f5eedc] fill-[#f5eedc] shrink-0 transition-transform group-hover:scale-110" />
+            <div className="text-left min-w-0">
+              <div className="text-sm sm:text-base font-black tracking-wide text-white whitespace-nowrap">
                 Play vs Computer
               </div>
-              <div className="text-[11px] text-[#cfa858] font-semibold tracking-wide uppercase">
+              <div className="text-[11px] text-[#cfa858] font-semibold truncate">
                 {botSettings[selectedDifficulty].name}
               </div>
             </div>
@@ -191,15 +189,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               sounds.playClick();
               onStartGame('pass_play');
             }}
-            className="flex-1 py-3.5 px-6 rounded-xl tactile-btn border border-[#cfa858]/40 flex items-center justify-center gap-3 cursor-pointer"
+            className="w-full py-2.5 sm:py-3.5 px-4 sm:px-5 rounded-xl tactile-btn border border-[#cfa858]/40 flex items-center justify-center gap-3 cursor-pointer"
           >
-            <Users className="w-5 h-5 text-[#cfa858]" />
-            <div className="text-left">
-              <div className="text-base font-bold text-stone-100">
-                Pass & Play
+            <Users className="w-5 h-5 text-[#cfa858] shrink-0" />
+            <div className="text-left min-w-0">
+              <div className="text-sm sm:text-base font-bold text-stone-100 whitespace-nowrap">
+                Pass &amp; Play
               </div>
-              <div className="text-[11px] text-stone-400">
-                2 Players • Local Board
+              <div className="text-[11px] text-stone-400 truncate">
+                2 Players · Local Board
               </div>
             </div>
           </button>
@@ -207,9 +205,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       </div>
 
       {/* Footer Info */}
-      <div className="w-full max-w-4xl flex items-center justify-between text-[11px] text-stone-400 border-t border-stone-800/80 pt-3 z-10">
-        <span>Staunton 3D Classical Rules</span>
-        <span className="text-[#cfa858]/80 font-medium">Auto-Queen • Castling • En Passant</span>
+      <div className="shrink-0 w-full max-w-4xl flex items-center justify-between gap-2 text-[11px] text-stone-400 border-t border-stone-800/80 pt-2 px-1 z-10 min-w-0">
+        <span className="truncate">Staunton 3D Classical Rules</span>
+        <span className="text-[#cfa858]/80 font-medium whitespace-nowrap shrink-0">
+          Castling · En Passant
+        </span>
       </div>
     </div>
   );
